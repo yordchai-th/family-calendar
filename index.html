@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>ปฏิทินครอบครัว</title>
+
+  <!-- PWA Meta Tags -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ปฏิทินบ้าน">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-light: #dbeafe;
+      --accent: #0f766e;
+      --danger: #dc2626;
+      --holiday: #be123c;
+      --holiday-bg: #ffe4e6;   /* สีแดงอ่อน (ชมพู) สำหรับวันหยุด/วันสำคัญ */
+      --special: #b45309;
+      --special-bg: #fef3c7;   /* สีเหลืองอ่อน สำหรับวันพิเศษครอบครัว */
+      --weekend-bg: #e2e8f0;   /* สีเทาอ่อน สำหรับวันเสาร์-อาทิตย์ */
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ===== TOP HEADER ===== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--primary);
+      color: #fff;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 8px;
+      box-shadow: 0 2px 10px rgba(30, 58, 138, 0.2);
+    }
+    .topbar-title {
+      font-size: clamp(16px, 4.2vw, 20px);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 4px;
+    }
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.28); }
+
+    /* ===== LAYOUT CONTAINER ===== */
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* ===== SUMMARY CARDS (TODAY & TOMORROW) ===== */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 600px) {
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .summary-box {
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .summary-box.today {
+      border-left: 5px solid var(--primary);
+      background: #eff6ff;
+    }
+    .summary-box.tomorrow {
+      border-left: 5px solid var(--accent);
+      background: #f0fdfa;
+    }
+    .summary-date-label {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .summary-empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* ===== MEMBER FILTER BAR ===== */
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .filter-scroll::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      flex: 0 0 auto;
+      min-height: 42px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+    }
+    .filter-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* ===== CALENDAR GRID ===== */
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .cal-month-label {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      flex: 1;
+    }
+    .btn-outline {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-outline:active { background: #f1f5f9; }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .cal-weekdays div:first-child { color: var(--danger); }
+
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-cell {
+      min-height: 58px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: #f8fafc;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .cal-cell.empty { background: transparent; cursor: default; }
+    .cal-cell.is-weekend:not(.is-selected) { background: var(--weekend-bg); }
+    .cal-cell.is-holiday:not(.is-selected) { background: var(--holiday-bg); }
+    .cal-cell.is-special:not(.is-selected) {
+      background: var(--special-bg);
+      border-color: #fcd34d;
+    }
+    .cal-cell.is-today:not(.is-selected) {
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .cal-cell.is-selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .cal-day-num {
+      font-size: 0.98rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .cal-cell.is-sunday:not(.is-selected) .cal-day-num,
+    .cal-cell.is-holiday:not(.is-selected) .cal-day-num { color: var(--danger); }
+
+    .cal-dots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 4px;
+      max-width: 100%;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .cal-cell.is-selected .dot { outline: 1px solid #fff; }
+    .cal-special-mark {
+      font-size: 0.72rem;
+      line-height: 1;
+      margin-top: 2px;
+    }
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    /* ===== AGENDA ITEMS ===== */
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .banner-tag {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .banner-holiday { background: var(--holiday-bg); color: var(--holiday); }
+    .banner-special { background: var(--special-bg); color: var(--special); }
+
+    .event-item {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+    .event-item:active { background: #f8fafc; }
+    .event-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .event-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .event-time {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .event-meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .member-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      color: #fff;
+    }
+
+    /* ===== FLOATING ACTION BUTTON ===== */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      min-height: 56px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(30, 58, 138, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fab:active { transform: scale(0.97); }
+
+    /* ===== MODALS & FORMS ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 600px) {
+      .modal-box { border-radius: 18px; }
+    }
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .modal-header h2 {
+      font-size: 1.12rem;
+      color: var(--primary);
+    }
+    .close-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border: none;
+      background: #e2e8f0;
+      color: var(--text);
+      border-radius: 50%;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 16px 18px calc(24px + env(safe-area-inset-bottom, 0px)) 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .form-control {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: #fff;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.14);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 400px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .btn {
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: none;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-sm { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+
+    /* Quick Member Picker */
+    .quick-group-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .member-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pick-chip {
+      min-height: 42px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pick-chip.selected {
+      color: #fff;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* ===== ADMIN TABS ===== */
+    .admin-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px 14px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 520px) {
+      .admin-tabs {
+        grid-template-columns: repeat(2, 1fr);
+        padding: 10px 12px;
+      }
+      .admin-tab-btn {
+        font-size: 0.92rem;
+        white-space: nowrap;
+      }
+    }
+    .admin-tab-btn {
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+    }
+    .admin-tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .admin-pane { display: none; flex-direction: column; gap: 14px; }
+    .admin-pane.active { display: flex; }
+
+    .admin-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .admin-list-info { flex: 1; min-width: 0; }
+    .admin-list-title { font-weight: 600; font-size: 0.96rem; }
+    .admin-list-sub { font-size: 0.84rem; color: var(--muted); }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: .2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 24px;
+      width: 24px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .2s;
+    }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider:before { transform: translateX(22px); }
+
+    /* Color Swatches */
+    .swatch-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.active { border-color: #0f172a; transform: scale(1.1); }
+
+    /* ===== LOCK SCREEN & OVERLAYS ===== */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: linear-gradient(160deg, #1e3a8a, #0f766e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-card {
+      background: #fff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 20px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    .lock-card h1 { font-size: 1.4rem; color: var(--primary); margin-bottom: 6px; }
+    .lock-card p { font-size: 0.95rem; color: var(--muted); margin-bottom: 18px; }
+    .pin-input {
+      text-align: center;
+      font-size: 1.6rem;
+      letter-spacing: 8px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(255,255,255,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .loader-overlay.show { display: flex; }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 100;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: none;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== FAMILY PIN LOCK SCREEN ===== -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <div style="font-size:2.5rem; margin-bottom:6px;">🏠</div>
+      <h1>ปฏิทินครอบครัว</h1>
+      <p>กรอกรหัสผ่านครอบครัวเพื่อเข้าใช้งาน<br>(กรอกครั้งเดียว ระบบจำไว้ให้ในเครื่อง)</p>
+      <input id="familyPinInput" type="password" inputmode="numeric" maxlength="6" class="form-control pin-input" placeholder="••••">
+      <button class="btn btn-primary" style="width:100%;" onclick="submitFamilyPin()">เข้าสู่ปฏิทิน</button>
+      <div id="familyPinErr" style="color:var(--danger); font-size:0.9rem; margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOP HEADER ===== -->
+  <header class="topbar">
+    <div class="topbar-title">📅 ปฏิทินครอบครัว</div>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="adjustFont(-2)" title="ลดขนาดตัวอักษร">A-</button>
+      <button class="icon-btn" onclick="adjustFont(2)" title="ขยายขนาดตัวอักษร">A+</button>
+      <button class="icon-btn" onclick="loadAppData(true)" title="รีเฟรชข้อมูล">🔄</button>
+      <button class="icon-btn" onclick="openAdminGate()" title="ตั้งค่าแอดมิน">⚙️</button>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="container">
+
+    <!-- 1. TODAY & TOMORROW SUMMARY -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">📌 สรุปตารางวันนี้ & พรุ่งนี้</div>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-box today">
+          <div class="summary-date-label">
+            <span>วันนี้</span>
+            <span id="todayDateLabel" style="font-size:0.88rem; color:var(--primary);"></span>
+          </div>
+          <div id="todaySummaryList" class="agenda-list"></div>
+        </div>
+        <div class="summary-box tomorrow">
+          <div class="summary-date-label">
+            <span>พรุ่งนี้</span>
+            <span id="tomorrowDateLabel" style="font-size:0.88rem; color:var(--accent);"></span>
+          </div>
+          <div id="tomorrowSummaryList" class="agenda-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. MEMBER FILTER -->
+    <section class="card" style="padding:12px 14px;">
+      <div id="memberFilterBar" class="filter-scroll"></div>
+    </section>
+
+    <!-- 3. MONTHLY CALENDAR -->
+    <section class="card">
+      <div class="cal-nav">
+        <button class="btn-outline" onclick="changeMonth(-1)">◀</button>
+        <div id="calMonthLabel" class="cal-month-label"></div>
+        <button class="btn-outline" onclick="goToToday()">วันนี้</button>
+        <button class="btn-outline" onclick="changeMonth(1)">▶</button>
+      </div>
+      <div class="cal-weekdays">
+        <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+      </div>
+      <div id="calendarGrid" class="cal-days"></div>
+      <div class="cal-legend" aria-label="คำอธิบายสีปฏิทิน">
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--weekend-bg);"></span>เสาร์-อาทิตย์</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--holiday-bg); border-color:#fda4af;"></span>วันหยุด/วันสำคัญ</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--special-bg); border-color:#fcd34d;"></span>วันพิเศษครอบครัว</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:#fff; border:2px solid var(--primary);"></span>วันนี้</span>
+        <span class="legend-item"><span class="dot" style="background:var(--primary);"></span>มีนัดหมาย</span>
+      </div>
+    </section>
+
+    <!-- 4. SELECTED DATE AGENDA -->
+    <section class="card">
+      <div class="card-header">
+        <div id="selectedDateHeading" class="card-title">รายการวันที่เลือก</div>
+        <button class="btn btn-primary btn-sm" onclick="openEventModal(null, state.selectedDate)">+ เพิ่มวันนี้</button>
+      </div>
+      <div id="selectedDateAgenda" class="agenda-list"></div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING ADD BUTTON -->
+  <button class="fab" onclick="openEventModal(null, state.selectedDate)">＋ เพิ่มนัดหมาย</button>
+
+  <!-- ===== MODAL: ADD / EDIT EVENT ===== -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="eventModalTitle">📌 เพิ่มนัดหมายใหม่</h2>
+        <button class="close-btn" onclick="closeModal('eventModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="evId">
+        <input type="hidden" id="evGcalId">
+
+        <div class="form-group">
+          <label>1. ใครไปบ้าง? (เลือกได้หลายคน)</label>
+          <div class="quick-group-btns">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectMemberGroup('ALL')">ทั้งบ้าน</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectMemberGroup('ผู้สูงอายุ')">ผู้สูงอายุ</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectMemberGroup('ผู้ใหญ่')">ผู้ใหญ่</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectMemberGroup('CLEAR')">ล้างที่เลือก</button>
+          </div>
+          <div id="eventMemberPicker" class="member-picker"></div>
+        </div>
+
+        <div class="form-group">
+          <label>2. กิจกรรม / นัดหมาย *</label>
+          <input id="evTitle" type="text" class="form-control" placeholder="เช่น พาคุณตาหาหมอ, ประชุม, ไปต่างจังหวัด">
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 0;">
+          <label for="evAllDay" style="font-weight:600;">กิจกรรมทั้งวัน (ไม่ระบุเวลา)</label>
+          <label class="switch">
+            <input type="checkbox" id="evAllDay" onchange="toggleTimeFields()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>วันที่เริ่ม *</label>
+            <input id="evStartDate" type="date" class="form-control" onchange="syncEndDateIfNeeded()">
+          </div>
+          <div class="form-group" id="evStartTimeWrap">
+            <label>เวลาเริ่ม</label>
+            <input id="evStartTime" type="time" class="form-control" value="09:00">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="form-group">
+            <label>วันที่สิ้นสุด *</label>
+            <input id="evEndDate" type="date" class="form-control">
+          </div>
+          <div class="form-group" id="evEndTimeWrap">
+            <label>เวลาสิ้นสุด</label>
+            <input id="evEndTime" type="time" class="form-control" value="10:00">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>สถานที่ (ไม่บังคับ)</label>
+          <input id="evLocation" type="text" class="form-control" placeholder="เช่น รพ.ศิริราช, โรงเรียน">
+        </div>
+
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม / ฝากซื้อของ</label>
+          <textarea id="evNote" rows="2" class="form-control" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>ผู้บันทึกข้อมูล</label>
+          <select id="evCreatedBy" class="form-control"></select>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:6px;">
+          <button id="btnDeleteEvent" class="btn btn-danger" style="display:none;" onclick="confirmDeleteEvent()">🗑️ ลบ</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="submitEvent()">💾 บันทึกนัดหมาย</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: ADMIN PIN GATE ===== -->
+  <div id="adminPinModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <h2>🔐 เข้าสู่หน้าตั้งค่า Admin</h2>
+        <button class="close-btn" onclick="closeModal('adminPinModal')">×</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <p style="color:var(--muted); font-size:0.95rem;">กรอกรหัส Admin PIN เพื่อจัดการวันหยุด วันสำคัญ และสมาชิก</p>
+        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" class="form-control pin-input" placeholder="••••">
+        <button class="btn btn-primary" style="width:100%;" onclick="submitAdminPin()">ยืนยันรหัส Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: ADMIN DASHBOARD (3 TABS + SYSTEM) ===== -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header">
+        <h2>⚙️ จัดการระบบปฏิทินครอบครัว</h2>
+        <button class="close-btn" onclick="closeModal('adminModal')">×</button>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" onclick="switchAdminTab('holidays', this)">🇹🇭 วันหยุด</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('specials', this)">🎂 วันสำคัญ</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('members', this)">👥 สมาชิก</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('system', this)">🔧 ระบบ</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- TAB 1: THAI HOLIDAYS -->
+        <div id="pane-holidays" class="admin-pane active">
+          <div style="background:#eff6ff; padding:12px; border-radius:12px; display:flex; flex-direction:column; gap:10px;">
+            <div style="font-weight:700; color:var(--primary);">ดึงวันหยุดไทยอัตโนมัติจาก Google</div>
+            <div style="display:flex; gap:8px;">
+              <select id="holidayYearSelect" class="form-control" style="flex:1;" onchange="renderAdminHolidays()"></select>
+              <button class="btn btn-primary" onclick="runSyncThaiHolidays()">⬇️ ดึงข้อมูล</button>
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; padding:12px; border-radius:12px; border:1px solid var(--border); display:flex; flex-direction:column; gap:8px;">
+            <div style="font-weight:700;">+ เพิ่มวันหยุดพิเศษเอง (เช่น วันหยุดชดเชย / ปิดเทอม)</div>
+            <div class="row-2">
+              <input id="customHolDate" type="date" class="form-control">
+              <input id="customHolTitle" type="text" class="form-control" placeholder="ชื่อวันหยุด">
+            </div>
+            <button class="btn btn-accent btn-sm" onclick="submitCustomHoliday()">เพิ่มวันหยุดนี้</button>
+          </div>
+
+          <div style="font-size:0.9rem; color:var(--muted);">เปิด-ปิดสวิตช์เพื่อเลือกวันหยุดที่จะแสดงบนปฏิทิน (ปิดไว้จะไม่เด้งกลับมาซ้ำ)</div>
+          <div id="adminHolidayList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- TAB 2: FAMILY SPECIAL DATES -->
+        <div id="pane-specials" class="admin-pane">
+          <div style="background:#fffbeb; padding:14px; border-radius:12px; border:1px solid #fde68a; display:flex; flex-direction:column; gap:10px;">
+            <div style="font-weight:700; color:var(--special);" id="spFormHeading">+ เพิ่มวันสำคัญของครอบครัว (วนซ้ำทุกปี)</div>
+            <input type="hidden" id="spId">
+            <input id="spTitle" type="text" class="form-control" placeholder="เช่น วันเกิดคุณตา, วันครบรอบแต่งงาน">
+            <div class="row-2">
+              <div class="form-group">
+                <label>วันที่ (1-31)</label>
+                <input id="spDay" type="number" min="1" max="31" class="form-control" placeholder="เช่น 15">
+              </div>
+              <div class="form-group">
+                <label>เดือน</label>
+                <select id="spMonth" class="form-control"></select>
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="form-group">
+                <label>ปี พ.ศ. เริ่มต้น (ไม่บังคับ)</label>
+                <input id="spBaseYear" type="number" class="form-control" placeholder="เช่น 2499 (ไว้นับอายุ)">
+              </div>
+              <div class="form-group">
+                <label>เตือนล่วงหน้า (วัน)</label>
+                <select id="spNotifyBefore" class="form-control">
+                  <option value="0">เตือนเฉพาะวันจริง</option>
+                  <option value="1">ล่วงหน้า 1 วัน</option>
+                  <option value="3" selected>ล่วงหน้า 3 วัน</option>
+                  <option value="7">ล่วงหน้า 7 วัน</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>ไอคอนประจำวันสำคัญ</label>
+              <select id="spIcon" class="form-control">
+                <option value="🎂">🎂 วันเกิด</option>
+                <option value="💍">💍 วันครบรอบแต่งงาน</option>
+                <option value="🏠">🏠 วันรวมญาติ / ทำบุญบ้าน</option>
+                <option value="🎓">🎓 วันสำคัญด้านการศึกษา</option>
+                <option value="🕯️">🕯️ วันทำบุญรำลึก</option>
+                <option value="🎉">🎉 วันสำคัญอื่นๆ</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="resetSpecialForm()">ล้างฟอร์ม</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="submitSpecialDate()">💾 บันทึกวันสำคัญ</button>
+            </div>
+          </div>
+
+          <div id="adminSpecialList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- TAB 3: MEMBERS -->
+        <div id="pane-members" class="admin-pane">
+          <div style="background:#f0fdfa; padding:14px; border-radius:12px; display:flex; flex-direction:column; gap:10px;">
+            <div style="font-weight:700; color:var(--accent);" id="memFormHeading">+ เพิ่ม / แก้ไขสมาชิกในบ้าน</div>
+            <input type="hidden" id="memId">
+            <div class="row-2">
+              <div class="form-group">
+                <label>ชื่อเล่น *</label>
+                <input id="memName" type="text" class="form-control" placeholder="เช่น คุณตา, พ่อ, น้อง">
+              </div>
+              <div class="form-group">
+                <label>กลุ่มวัย</label>
+                <select id="memGroup" class="form-control">
+                  <option value="ผู้สูงอายุ">ผู้สูงอายุ</option>
+                  <option value="ผู้ใหญ่" selected>ผู้ใหญ่</option>
+                  <option value="วัยรุ่น">วัยรุ่น</option>
+                  <option value="เด็ก">เด็ก</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>อิโมจิประจำตัว</label>
+              <input id="memEmoji" type="text" class="form-control" value="🙂" placeholder="วางอิโมจิ เช่น 👴 👵 👨 👩 👦 🧒">
+            </div>
+            <div class="form-group">
+              <label>สีประจำตัว</label>
+              <input type="hidden" id="memColor" value="#2563eb">
+              <div id="colorSwatchGrid" class="swatch-grid"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="resetMemberForm()">ล้างฟอร์ม</button>
+              <button class="btn btn-accent" style="flex:1;" onclick="submitMember()">💾 บันทึกสมาชิก</button>
+            </div>
+          </div>
+
+          <div id="adminMemberList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- TAB 4: SYSTEM SETTINGS -->
+        <div id="pane-system" class="admin-pane">
+          <div class="admin-list-item">
+            <div class="admin-list-info">
+              <div class="admin-list-title">เปิดแจ้งเตือน Google Chat Webhook</div>
+              <div class="admin-list-sub">ปิดชั่วคราวได้เวลาคีย์ตารางเที่ยวหลายๆ วัน</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="sysWebhookEnabled">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>Shared Google Calendar ID (วางเฉพาะตอนต้องการเปลี่ยน)</label>
+            <input id="sysCalendarId" type="text" class="form-control" placeholder="เช่น xxx@group.calendar.google.com">
+            <div id="sysCalStatus" style="font-size:0.84rem; color:var(--muted);"></div>
+          </div>
+
+          <div class="form-group">
+            <label>Google Chat Webhook URL (วางเฉพาะตอนต้องการเปลี่ยน)</label>
+            <input id="sysWebhookUrl" type="url" class="form-control" placeholder="https://chat.googleapis.com/v1/spaces/...">
+            <div id="sysWebhookStatus" style="font-size:0.84rem; color:var(--muted);"></div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label>เปลี่ยน PIN ครอบครัวใหม่</label>
+              <input id="sysNewFamilyPin" type="password" inputmode="numeric" maxlength="6" class="form-control" placeholder="เว้นว่างหากไม่เปลี่ยน">
+            </div>
+            <div class="form-group">
+              <label>เปลี่ยน Admin PIN ใหม่</label>
+              <input id="sysNewAdminPin" type="password" inputmode="numeric" maxlength="6" class="form-control" placeholder="เว้นว่างหากไม่เปลี่ยน">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="runTestWebhook()">🔔 ทดสอบยิง Webhook</button>
+            <button class="btn btn-primary" style="flex:1;" onclick="submitSystemSettings()">💾 บันทึกการตั้งค่าระบบ</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADER & TOAST -->
+  <div id="loader" class="loader-overlay">
+    <div class="spinner"></div>
+    <div id="loaderText">กำลังโหลดข้อมูล...</div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // [สำคัญ] วางลิงก์ Web App URL (ลงท้ายด้วย /exec) จากขั้นตอนที่ 1 ตรงนี้
+    // =========================================================================
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx5WHk9oI3-SmK5nxSAF1z-U1mYlxe0m_dxPQHbzmS8bmmN_YyQMtsLjROyVkGXrzm8/exec';
+
+    const THAI_MONTHS = [
+      'มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+      'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'
+    ];
+    const THAI_MONTHS_SHORT = [
+      'ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.',
+      'ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'
+    ];
+    const PRESET_COLORS = [
+      '#2563eb','#ec4899','#0d9488','#ea580c','#16a34a','#a855f7',
+      '#0284c7','#ca8a04','#dc2626','#4f46e5','#64748b','#db2777'
+    ];
+
+    const state = {
+      members: [],
+      events: [],
+      holidays: [],
+      specialDates: [],
+      config: { webhookEnabled: true, hasCalendar: false, hasWebhook: false },
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(),
+      selectedDate: toYMD(new Date()),
+      filterMemberId: 'ALL',
+      selectedEventMemberIds: [],
+      adminPinSession: ''
+    };
+
+    /* ================= INIT, PWA & FONT SIZE ================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      initFontSize();
+      initStaticDropdowns();
+      initColorSwatches();
+
+      if (localStorage.getItem('family_cal_unlocked') === '1') {
+        document.getElementById('lockScreen').style.display = 'none';
+        loadAppData();
+      }
+    });
+
+    function initFontSize() {
+      const saved = Number(localStorage.getItem('family_cal_font_px')) || 16;
+      document.documentElement.style.fontSize = Math.min(22, Math.max(14, saved)) + 'px';
+    }
+
+    function adjustFont(delta) {
+      const current = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const next = Math.min(22, Math.max(14, current + delta));
+      document.documentElement.style.fontSize = next + 'px';
+      localStorage.setItem('family_cal_font_px', String(next));
+      showToast(`ขนาดตัวอักษร: ${next}px`);
+    }
+
+    function initStaticDropdowns() {
+      const spMonth = document.getElementById('spMonth');
+      spMonth.innerHTML = THAI_MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+
+      const curYear = new Date().getFullYear();
+      const holYear = document.getElementById('holidayYearSelect');
+      let opts = '';
+      for (let y = curYear - 1; y <= curYear + 2; y++) {
+        opts += `<option value="${y}" ${y === curYear ? 'selected' : ''}>พ.ศ. ${y + 543} (${y})</option>`;
+      }
+      holYear.innerHTML = opts;
+    }
+
+    function initColorSwatches() {
+      const wrap = document.getElementById('colorSwatchGrid');
+      wrap.innerHTML = PRESET_COLORS.map(hex =>
+        `<div class="swatch" style="background:${hex}" data-color="${hex}" onclick="pickSwatch('${hex}')"></div>`
+      ).join('');
+      pickSwatch(PRESET_COLORS[0]);
+    }
+
+    function pickSwatch(hex) {
+      document.getElementById('memColor').value = hex;
+      document.querySelectorAll('#colorSwatchGrid .swatch').forEach(el => {
+        el.classList.toggle('active', el.dataset.color.toLowerCase() === hex.toLowerCase());
+      });
+    }
+
+    /* ================= SERVER BRIDGE (FETCH API - ZERO CORS PREFLIGHT) ================= */
+    async function runServer(fnName, args = [], loadingMsg = 'กำลังดำเนินการ...') {
+      if (!GAS_API_URL || GAS_API_URL.includes('วาง_URL')) {
+        const msg = 'กรุณาวางลิงก์ Web App (/exec) ในตัวแปร GAS_API_URL ก่อนใช้งานครับ';
+        showToast('⚠️ ' + msg);
+        throw new Error(msg);
+      }
+
+      setLoading(true, loadingMsg);
+      try {
+        // ใช้ text/plain เพื่อหลบ CORS Preflight ของ Google Apps Script
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: fnName, args: args }),
+          redirect: 'follow'
+        });
+
+        if (!response.ok) {
+          throw new Error('เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ' + response.status + ')');
+        }
+
+        const json = await response.json();
+        setLoading(false);
+
+        if (!json.ok) {
+          throw new Error(json.error || 'เกิดข้อผิดพลาดฝั่งเซิร์ฟเวอร์');
+        }
+        return json.data;
+      } catch (err) {
+        setLoading(false);
+        const msg = err && err.message ? err.message : 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้';
+        showToast('⚠️ ' + msg);
+        throw err;
+      }
+    }
+
+    async function submitFamilyPin() {
+      const pin = document.getElementById('familyPinInput').value.trim();
+      if (!pin) return;
+      try {
+        const ok = await runServer('verifyFamilyPin', [pin], 'กำลังตรวจสอบรหัส...');
+        if (ok) {
+          localStorage.setItem('family_cal_unlocked', '1');
+          document.getElementById('lockScreen').style.display = 'none';
+          loadAppData();
+        } else {
+          document.getElementById('familyPinErr').textContent = 'รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้งครับ';
+        }
+      } catch (e) {}
+    }
+
+    async function loadAppData(isRefresh = false) {
+      try {
+        const data = await runServer('getAppInitData', [], isRefresh ? 'กำลังอัปเดตข้อมูล...' : 'กำลังโหลดปฏิทินครอบครัว...');
+        state.members = data.members || [];
+        state.events = data.events || [];
+        state.holidays = data.holidays || [];
+        state.specialDates = data.specialDates || [];
+        state.config = data.config || {};
+        renderAll();
+        if (isRefresh) showToast('อัปเดตข้อมูลล่าสุดแล้ว');
+      } catch (e) {}
+    }
+
+    /* ================= RENDER MAIN VIEW ================= */
+    function renderAll() {
+      renderSummaryCards();
+      renderMemberFilterBar();
+      renderCalendar();
+      renderSelectedDateAgenda();
+    }
+
+    function getActiveMembers() {
+      return state.members.filter(m => String(m.status).toUpperCase() !== 'INACTIVE');
+    }
+
+    function getMemberById(id) {
+      return state.members.find(m => String(m.member_id) === String(id));
+    }
+
+    function getItemsForDate(ymd, applyMemberFilter = false) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const yearBE = y + 543;
+
+      const dayHolidays = state.holidays.filter(h =>
+        isTrue(h.is_visible) && String(h.date).substring(0, 10) === ymd
+      );
+
+      const daySpecials = state.specialDates
+        .filter(s => Number(s.month) === m && Number(s.day) === d)
+        .map(s => {
+          let suffix = '';
+          if (s.base_year) {
+            const baseBE = Number(s.base_year) > 2400 ? Number(s.base_year) : Number(s.base_year) + 543;
+            const diff = yearBE - baseBE;
+            if (diff > 0) suffix = ` (ครบ ${diff} ปี)`;
+          }
+          return { ...s, displayTitle: `${s.icon || '🎂'} ${s.title}${suffix}` };
+        });
+
+      let dayEvents = state.events.filter(ev => {
+        const sDay = String(ev.start_dt).substring(0, 10);
+        const eDay = String(ev.end_dt || ev.start_dt).substring(0, 10);
+        return ymd >= sDay && ymd <= eDay;
+      });
+
+      if (applyMemberFilter && state.filterMemberId !== 'ALL') {
+        dayEvents = dayEvents.filter(ev =>
+          String(ev.member_ids || '').split(',').map(x => x.trim()).includes(state.filterMemberId)
+        );
+      }
+
+      dayEvents.sort((a, b) => String(a.start_dt).localeCompare(String(b.start_dt)));
+      return { dayHolidays, daySpecials, dayEvents };
+    }
+
+    function renderSummaryCards() {
+      const today = new Date();
+      const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+      const todayYMD = toYMD(today);
+      const tomorrowYMD = toYMD(tomorrow);
+
+      document.getElementById('todayDateLabel').textContent = formatThaiShort(todayYMD);
+      document.getElementById('tomorrowDateLabel').textContent = formatThaiShort(tomorrowYMD);
+
+      renderAgendaContainer('todaySummaryList', todayYMD, false, 'วันนี้ยังไม่มีนัดหมาย');
+      renderAgendaContainer('tomorrowSummaryList', tomorrowYMD, false, 'พรุ่งนี้ยังไม่มีนัดหมาย');
+    }
+
+    function renderMemberFilterBar() {
+      const active = getActiveMembers();
+      let html = `<button class="filter-chip ${state.filterMemberId === 'ALL' ? 'active' : ''}" onclick="setFilterMember('ALL')">👨‍👩‍👧‍👦 ทุกคน</button>`;
+      active.forEach(m => {
+        const isAct = state.filterMemberId === m.member_id;
+        html += `<button class="filter-chip ${isAct ? 'active' : ''}" onclick="setFilterMember('${m.member_id}')">${esc(m.emoji)} ${esc(m.name)}</button>`;
+      });
+      document.getElementById('memberFilterBar').innerHTML = html;
+    }
+
+    function setFilterMember(memberId) {
+      state.filterMemberId = memberId;
+      renderMemberFilterBar();
+      renderCalendar();
+      renderSelectedDateAgenda();
+    }
+
+    function renderCalendar() {
+      const y = state.viewYear;
+      const m = state.viewMonth;
+      document.getElementById('calMonthLabel').textContent = `${THAI_MONTHS[m]} ${y + 543}`;
+
+      const firstDayOfWeek = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayYMD = toYMD(new Date());
+
+      let html = '';
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+        const dow = new Date(y, m, d).getDay();
+        const { dayHolidays, daySpecials, dayEvents } = getItemsForDate(ymd, true);
+
+        const classes = ['cal-cell'];
+        if (dow === 0) classes.push('is-sunday');
+        if (dow === 0 || dow === 6) classes.push('is-weekend');
+        if (dayHolidays.length > 0) classes.push('is-holiday');
+        if (daySpecials.length > 0) classes.push('is-special');
+        if (ymd === todayYMD) classes.push('is-today');
+        if (ymd === state.selectedDate) classes.push('is-selected');
+
+        const dotColors = [];
+        dayEvents.forEach(ev => {
+          const ids = String(ev.member_ids || '').split(',').map(x => x.trim()).filter(Boolean);
+          const firstMem = getMemberById(ids[0]);
+          dotColors.push(firstMem ? firstMem.color_hex : '#1e3a8a');
+        });
+        const dotsHtml = dotColors.slice(0, 5).map(c => `<span class="dot" style="background:${c}"></span>`).join('');
+        const spMark = daySpecials.length > 0 ? `<div class="cal-special-mark">${esc(daySpecials[0].icon || '🎂')}</div>` : '';
+
+        html += `
+          <div class="${classes.join(' ')}" onclick="selectDate('${ymd}')">
+            <div class="cal-day-num">${d}</div>
+            ${spMark}
+            <div class="cal-dots">${dotsHtml}</div>
+          </div>
+        `;
+      }
+      document.getElementById('calendarGrid').innerHTML = html;
+    }
+
+    function selectDate(ymd) {
+      state.selectedDate = ymd;
+      renderCalendar();
+      renderSelectedDateAgenda();
+    }
+
+    function changeMonth(delta) {
+      const dt = new Date(state.viewYear, state.viewMonth + delta, 1);
+      state.viewYear = dt.getFullYear();
+      state.viewMonth = dt.getMonth();
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      state.viewYear = now.getFullYear();
+      state.viewMonth = now.getMonth();
+      state.selectedDate = toYMD(now);
+      renderCalendar();
+      renderSelectedDateAgenda();
+    }
+
+    function renderSelectedDateAgenda() {
+      document.getElementById('selectedDateHeading').textContent = `📅 ตารางวันที่ ${formatThaiShort(state.selectedDate)}`;
+      renderAgendaContainer('selectedDateAgenda', state.selectedDate, true, 'ยังไม่มีนัดหมายในวันนี้ กด "+ เพิ่มวันนี้" ได้เลยครับ');
+    }
+
+    function renderAgendaContainer(elementId, ymd, applyFilter, emptyText) {
+      const container = document.getElementById(elementId);
+      const { dayHolidays, daySpecials, dayEvents } = getItemsForDate(ymd, applyFilter);
+
+      let html = '';
+      dayHolidays.forEach(h => {
+        html += `<div class="banner-tag banner-holiday">🇹🇭 ${esc(h.title)}</div>`;
+      });
+      daySpecials.forEach(s => {
+        html += `<div class="banner-tag banner-special">${esc(s.displayTitle)}</div>`;
+      });
+
+      if (dayEvents.length === 0 && !html) {
+        container.innerHTML = `<div class="summary-empty">${emptyText}</div>`;
+        return;
+      }
+
+      dayEvents.forEach(ev => {
+        const ids = String(ev.member_ids || '').split(',').map(x => x.trim()).filter(Boolean);
+        const firstMem = getMemberById(ids[0]);
+        const borderColor = firstMem ? firstMem.color_hex : '#1e3a8a';
+        const timeStr = isTrue(ev.is_all_day) ? 'ทั้งวัน' : (String(ev.start_dt).substring(11, 16) + ' น.');
+
+        const badges = ids.map(id => {
+          const m = getMemberById(id);
+          if (!m) return '';
+          return `<span class="member-badge" style="background:${m.color_hex}">${esc(m.emoji)} ${esc(m.name)}</span>`;
+        }).join('');
+
+        html += `
+          <div class="event-item" style="border-left-color:${borderColor}" onclick="openEventModal('${ev.event_id}')">
+            <div class="event-top">
+              <div class="event-title">${esc(ev.title)}</div>
+              <div class="event-time">${timeStr}</div>
+            </div>
+            ${ev.location ? `<div class="event-meta">📍 ${esc(ev.location)}</div>` : ''}
+            ${ev.note ? `<div class="event-meta">📝 ${esc(ev.note)}</div>` : ''}
+            <div class="badge-row">${badges}</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /* ================= EVENT MODAL (ADD / EDIT / DELETE) ================= */
+    function openEventModal(eventId = null, defaultDate = null) {
+      const activeMembers = getActiveMembers();
+      const createdBySel = document.getElementById('evCreatedBy');
+      const lastAuthor = localStorage.getItem('family_cal_author') || '';
+      createdBySel.innerHTML = activeMembers.map(m =>
+        `<option value="${esc(m.name)}" ${m.name === lastAuthor ? 'selected' : ''}>${esc(m.emoji)} ${esc(m.name)}</option>`
+      ).join('');
+
+      const ev = eventId ? state.events.find(e => String(e.event_id) === String(eventId)) : null;
+
+      if (ev) {
+        document.getElementById('eventModalTitle').textContent = '✏️ แก้ไขนัดหมาย';
+        document.getElementById('evId').value = ev.event_id;
+        document.getElementById('evGcalId').value = ev.gcal_event_id || '';
+        document.getElementById('evTitle').value = ev.title || '';
+        const allDay = isTrue(ev.is_all_day);
+        document.getElementById('evAllDay').checked = allDay;
+        document.getElementById('evStartDate').value = String(ev.start_dt).substring(0, 10);
+        document.getElementById('evEndDate').value = String(ev.end_dt || ev.start_dt).substring(0, 10);
+        document.getElementById('evStartTime').value = String(ev.start_dt).substring(11, 16) || '09:00';
+        document.getElementById('evEndTime').value = String(ev.end_dt || '').substring(11, 16) || '10:00';
+        document.getElementById('evLocation').value = ev.location || '';
+        document.getElementById('evNote').value = ev.note || '';
+        if (ev.created_by) createdBySel.value = ev.created_by;
+        state.selectedEventMemberIds = String(ev.member_ids || '').split(',').map(x => x.trim()).filter(Boolean);
+        document.getElementById('btnDeleteEvent').style.display = 'inline-flex';
+      } else {
+        const dt = defaultDate || state.selectedDate || toYMD(new Date());
+        document.getElementById('eventModalTitle').textContent = '📌 เพิ่มนัดหมายใหม่';
+        document.getElementById('evId').value = '';
+        document.getElementById('evGcalId').value = '';
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evAllDay').checked = false;
+        document.getElementById('evStartDate').value = dt;
+        document.getElementById('evEndDate').value = dt;
+        document.getElementById('evStartTime').value = '09:00';
+        document.getElementById('evEndTime').value = '10:00';
+        document.getElementById('evLocation').value = '';
+        document.getElementById('evNote').value = '';
+        state.selectedEventMemberIds = [];
+        document.getElementById('btnDeleteEvent').style.display = 'none';
+      }
+
+      toggleTimeFields();
+      renderEventMemberPicker();
+      openModal('eventModal');
+    }
+
+    function renderEventMemberPicker() {
+      const active = getActiveMembers();
+      const wrap = document.getElementById('eventMemberPicker');
+      wrap.innerHTML = active.map(m => {
+        const sel = state.selectedEventMemberIds.includes(m.member_id);
+        const style = sel ? `background:${m.color_hex};` : '';
+        return `<button type="button" class="pick-chip ${sel ? 'selected' : ''}" style="${style}" onclick="toggleEventMember('${m.member_id}')">${esc(m.emoji)} ${esc(m.name)}</button>`;
+      }).join('');
+    }
+
+    function toggleEventMember(id) {
+      const idx = state.selectedEventMemberIds.indexOf(id);
+      if (idx >= 0) state.selectedEventMemberIds.splice(idx, 1);
+      else state.selectedEventMemberIds.push(id);
+      renderEventMemberPicker();
+    }
+
+    function selectMemberGroup(group) {
+      const active = getActiveMembers();
+      if (group === 'CLEAR') state.selectedEventMemberIds = [];
+      else if (group === 'ALL') state.selectedEventMemberIds = active.map(m => m.member_id);
+      else state.selectedEventMemberIds = active.filter(m => m.role_group === group).map(m => m.member_id);
+      renderEventMemberPicker();
+    }
+
+    function toggleTimeFields() {
+      const hide = document.getElementById('evAllDay').checked;
+      document.getElementById('evStartTimeWrap').style.display = hide ? 'none' : 'flex';
+      document.getElementById('evEndTimeWrap').style.display = hide ? 'none' : 'flex';
+    }
+
+    function syncEndDateIfNeeded() {
+      const s = document.getElementById('evStartDate').value;
+      const e = document.getElementById('evEndDate').value;
+      if (!e || e < s) document.getElementById('evEndDate').value = s;
+    }
+
+    async function submitEvent() {
+      const title = document.getElementById('evTitle').value.trim();
+      const startDate = document.getElementById('evStartDate').value;
+      const endDate = document.getElementById('evEndDate').value || startDate;
+      if (!title) return showToast('กรุณากรอกชื่อกิจกรรมครับ');
+      if (!startDate) return showToast('กรุณาเลือกวันที่เริ่มครับ');
+      if (state.selectedEventMemberIds.length === 0) return showToast('กรุณาเลือกสมาชิกอย่างน้อย 1 คนครับ');
+
+      const isAllDay = document.getElementById('evAllDay').checked;
+      const startDt = isAllDay ? startDate : `${startDate} ${document.getElementById('evStartTime').value || '09:00'}`;
+      const endDt = isAllDay ? endDate : `${endDate} ${document.getElementById('evEndTime').value || '10:00'}`;
+      const author = document.getElementById('evCreatedBy').value || 'สมาชิก';
+      localStorage.setItem('family_cal_author', author);
+
+      const payload = {
+        event_id: document.getElementById('evId').value || '',
+        gcal_event_id: document.getElementById('evGcalId').value || '',
+        title,
+        member_ids: state.selectedEventMemberIds,
+        start_dt: startDt,
+        end_dt: endDt,
+        is_all_day: isAllDay,
+        location: document.getElementById('evLocation').value.trim(),
+        note: document.getElementById('evNote').value.trim(),
+        created_by: author
+      };
+
+      try {
+        await runServer('saveEvent', [payload], 'กำลังบันทึกและซิงค์ปฏิทิน...');
+        closeModal('eventModal');
+        showToast('✅ บันทึกนัดหมายเรียบร้อยแล้ว');
+        await loadAppData();
+      } catch (e) {}
+    }
+
+    async function confirmDeleteEvent() {
+      const evId = document.getElementById('evId').value;
+      if (!evId || !confirm('ต้องการลบรายการนัดหมายนี้ใช่ไหมครับ?')) return;
+      const author = document.getElementById('evCreatedBy').value || 'สมาชิก';
+      try {
+        await runServer('deleteEvent', [evId, author], 'กำลังลบนัดหมาย...');
+        closeModal('eventModal');
+        showToast('🗑️ ลบนัดหมายเรียบร้อยแล้ว');
+        await loadAppData();
+      } catch (e) {}
+    }
+
+    /* ================= ADMIN GATE & DASHBOARD ================= */
+    function openAdminGate() {
+      if (state.adminPinSession) {
+        openAdminDashboard();
+      } else {
+        document.getElementById('adminPinInput').value = '';
+        openModal('adminPinModal');
+      }
+    }
+
+    async function submitAdminPin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      if (!pin) return;
+      try {
+        const ok = await runServer('verifyAdminPin', [pin], 'กำลังตรวจสอบสิทธิ์ Admin...');
+        if (ok) {
+          state.adminPinSession = pin;
+          closeModal('adminPinModal');
+          openAdminDashboard();
+        } else {
+          showToast('⚠️ รหัส Admin PIN ไม่ถูกต้อง');
+        }
+      } catch (e) {}
+    }
+
+    function openAdminDashboard() {
+      renderAdminHolidays();
+      renderAdminSpecials();
+      renderAdminMembers();
+      renderAdminSystem();
+      openModal('adminModal');
+    }
+
+    function switchAdminTab(paneName, btnEl) {
+      document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
+      btnEl.classList.add('active');
+      document.getElementById('pane-' + paneName).classList.add('active');
+    }
+
+    /* ----- ADMIN TAB 1: HOLIDAYS ----- */
+    function renderAdminHolidays() {
+      const targetYear = Number(document.getElementById('holidayYearSelect').value);
+      const list = state.holidays
+        .filter(h => Number(h.year) === targetYear)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+      const el = document.getElementById('adminHolidayList');
+      if (list.length === 0) {
+        el.innerHTML = `<div class="summary-empty" style="text-align:center; padding:14px;">ยังไม่มีข้อมูลวันหยุดปี พ.ศ. ${targetYear + 543} กดปุ่ม "ดึงข้อมูล" ด้านบนได้เลยครับ</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(h => `
+        <div class="admin-list-item">
+          <div class="admin-list-info">
+            <div class="admin-list-title">${esc(h.title)}</div>
+            <div class="admin-list-sub">${formatThaiShort(String(h.date).substring(0, 10))} • ${h.source === 'CUSTOM' ? 'เพิ่มเอง' : 'Google TH'}</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${isTrue(h.is_visible) ? 'checked' : ''} onchange="onToggleHoliday('${h.holiday_id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      `).join('');
+    }
+
+    async function runSyncThaiHolidays() {
+      const yearAD = Number(document.getElementById('holidayYearSelect').value);
+      try {
+        const res = await runServer('syncThaiHolidays', [state.adminPinSession, yearAD], 'กำลังดึงวันหยุดไทยจาก Google...');
+        showToast(`✅ ดึงสำเร็จ! เพิ่มใหม่ ${res.addedCount} วัน (พบทั้งหมด ${res.totalFetched} วัน)`);
+        await loadAppData();
+        renderAdminHolidays();
+      } catch (e) {}
+    }
+
+    async function onToggleHoliday(holidayId, isVisible) {
+      try {
+        await runServer('toggleHolidayVisibility', [state.adminPinSession, holidayId, isVisible], 'กำลังอัปเดต...');
+        const h = state.holidays.find(x => x.holiday_id === holidayId);
+        if (h) h.is_visible = isVisible ? 'TRUE' : 'FALSE';
+        renderAll();
+      } catch (e) {
+        renderAdminHolidays();
+      }
+    }
+
+    async function submitCustomHoliday() {
+      const dateStr = document.getElementById('customHolDate').value;
+      const title = document.getElementById('customHolTitle').value.trim();
+      if (!dateStr || !title) return showToast('กรุณากรอกวันที่และชื่อวันหยุดครับ');
+      try {
+        await runServer('addCustomHoliday', [state.adminPinSession, dateStr, title], 'กำลังเพิ่มวันหยุด...');
+        document.getElementById('customHolTitle').value = '';
+        showToast('✅ เพิ่มวันหยุดเรียบร้อยแล้ว');
+        await loadAppData();
+        renderAdminHolidays();
+      } catch (e) {}
+    }
+
+    /* ----- ADMIN TAB 2: SPECIAL DATES ----- */
+    function renderAdminSpecials() {
+      const el = document.getElementById('adminSpecialList');
+      const list = [...state.specialDates].sort((a, b) => (Number(a.month) * 100 + Number(a.day)) - (Number(b.month) * 100 + Number(b.day)));
+
+      if (list.length === 0) {
+        el.innerHTML = `<div class="summary-empty" style="text-align:center; padding:12px;">ยังไม่มีวันสำคัญของครอบครัว</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(s => `
+        <div class="admin-list-item">
+          <div class="admin-list-info">
+            <div class="admin-list-title">${esc(s.icon || '🎂')} ${esc(s.title)}</div>
+            <div class="admin-list-sub">
+              วันที่ ${s.day} ${THAI_MONTHS_SHORT[Number(s.month) - 1] || ''}
+              ${s.base_year ? `• เริ่ม พ.ศ. ${s.base_year}` : ''}
+              ${Number(s.notify_before_days) > 0 ? `• เตือนก่อน ${s.notify_before_days} วัน` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="editSpecialDate('${s.special_id}')">แก้</button>
+            <button class="btn btn-danger btn-sm" onclick="removeSpecialDate('${s.special_id}')">ลบ</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editSpecialDate(id) {
+      const s = state.specialDates.find(x => x.special_id === id);
+      if (!s) return;
+      document.getElementById('spFormHeading').textContent = '✏️ แก้ไขวันสำคัญ';
+      document.getElementById('spId').value = s.special_id;
+      document.getElementById('spTitle').value = s.title;
+      document.getElementById('spDay').value = s.day;
+      document.getElementById('spMonth').value = s.month;
+      document.getElementById('spBaseYear').value = s.base_year || '';
+      document.getElementById('spNotifyBefore').value = s.notify_before_days || '0';
+      document.getElementById('spIcon').value = s.icon || '🎂';
+    }
+
+    function resetSpecialForm() {
+      document.getElementById('spFormHeading').textContent = '+ เพิ่มวันสำคัญของครอบครัว (วนซ้ำทุกปี)';
+      document.getElementById('spId').value = '';
+      document.getElementById('spTitle').value = '';
+      document.getElementById('spDay').value = '';
+      document.getElementById('spBaseYear').value = '';
+      document.getElementById('spNotifyBefore').value = '3';
+    }
+
+    async function submitSpecialDate() {
+      const payload = {
+        special_id: document.getElementById('spId').value || '',
+        title: document.getElementById('spTitle').value.trim(),
+        day: Number(document.getElementById('spDay').value),
+        month: Number(document.getElementById('spMonth').value),
+        base_year: document.getElementById('spBaseYear').value.trim(),
+        notify_before_days: Number(document.getElementById('spNotifyBefore').value),
+        icon: document.getElementById('spIcon').value
+      };
+      if (!payload.title || !payload.day || payload.day < 1 || payload.day > 31) {
+        return showToast('กรุณากรอกชื่อและวันที่ (1-31) ให้ถูกต้องครับ');
+      }
+      try {
+        await runServer('saveSpecialDate', [state.adminPinSession, payload], 'กำลังบันทึกวันสำคัญ...');
+        resetSpecialForm();
+        showToast('✅ บันทึกวันสำคัญเรียบร้อยแล้ว');
+        await loadAppData();
+        renderAdminSpecials();
+      } catch (e) {}
+    }
+
+    async function removeSpecialDate(id) {
+      if (!confirm('ต้องการลบวันสำคัญนี้ใช่ไหมครับ?')) return;
+      try {
+        await runServer('deleteSpecialDate', [state.adminPinSession, id], 'กำลังลบวันสำคัญ...');
+        showToast('🗑️ ลบวันสำคัญแล้ว');
+        await loadAppData();
+        renderAdminSpecials();
+      } catch (e) {}
+    }
+
+    /* ----- ADMIN TAB 3: MEMBERS ----- */
+    function renderAdminMembers() {
+      const el = document.getElementById('adminMemberList');
+      const active = getActiveMembers();
+      el.innerHTML = active.map(m => `
+        <div class="admin-list-item">
+          <div style="width:14px; height:36px; border-radius:6px; background:${m.color_hex}; flex-shrink:0;"></div>
+          <div class="admin-list-info">
+            <div class="admin-list-title">${esc(m.emoji)} ${esc(m.name)}</div>
+            <div class="admin-list-sub">กลุ่ม: ${esc(m.role_group)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="editMember('${m.member_id}')">แก้</button>
+            <button class="btn btn-danger btn-sm" onclick="removeMember('${m.member_id}')">ลบ</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editMember(id) {
+      const m = getMemberById(id);
+      if (!m) return;
+      document.getElementById('memFormHeading').textContent = '✏️ แก้ไขข้อมูลสมาชิก';
+      document.getElementById('memId').value = m.member_id;
+      document.getElementById('memName').value = m.name;
+      document.getElementById('memEmoji').value = m.emoji;
+      document.getElementById('memGroup').value = m.role_group || 'ผู้ใหญ่';
+      pickSwatch(m.color_hex || PRESET_COLORS[0]);
+    }
+
+    function resetMemberForm() {
+      document.getElementById('memFormHeading').textContent = '+ เพิ่ม / แก้ไขสมาชิกในบ้าน';
+      document.getElementById('memId').value = '';
+      document.getElementById('memName').value = '';
+      document.getElementById('memEmoji').value = '🙂';
+      document.getElementById('memGroup').value = 'ผู้ใหญ่';
+      pickSwatch(PRESET_COLORS[0]);
+    }
+
+    async function submitMember() {
+      const payload = {
+        member_id: document.getElementById('memId').value || '',
+        name: document.getElementById('memName').value.trim(),
+        emoji: document.getElementById('memEmoji').value.trim() || '🙂',
+        color_hex: document.getElementById('memColor').value,
+        role_group: document.getElementById('memGroup').value,
+        status: 'ACTIVE'
+      };
+      if (!payload.name) return showToast('กรุณากรอกชื่อเล่นสมาชิกครับ');
+      try {
+        await runServer('saveMember', [state.adminPinSession, payload], 'กำลังบันทึกข้อมูลสมาชิก...');
+        resetMemberForm();
+        showToast('✅ บันทึกข้อมูลสมาชิกเรียบร้อยแล้ว');
+        await loadAppData();
+        renderAdminMembers();
+      } catch (e) {}
+    }
+
+    async function removeMember(id) {
+      if (!confirm('ยืนยันนำสมาชิกนี้ออกจากรายการ? (ประวัติปฏิทินเก่าจะยังคงอยู่ครบ)')) return;
+      try {
+        await runServer('deleteMember', [state.adminPinSession, id], 'กำลังนำออก...');
+        showToast('✅ นำสมาชิกออกจากรายการแล้ว');
+        await loadAppData();
+        renderAdminMembers();
+      } catch (e) {}
+    }
+
+    /* ----- ADMIN TAB 4: SYSTEM SETTINGS ----- */
+    function renderAdminSystem() {
+      document.getElementById('sysWebhookEnabled').checked = Boolean(state.config.webhookEnabled);
+      document.getElementById('sysCalendarId').value = '';
+      document.getElementById('sysWebhookUrl').value = '';
+      document.getElementById('sysNewFamilyPin').value = '';
+      document.getElementById('sysNewAdminPin').value = '';
+      document.getElementById('sysCalStatus').textContent = state.config.hasCalendar
+        ? '✅ เชื่อมต่อ Shared Google Calendar แล้ว'
+        : '⚠️ ยังไม่ได้เชื่อมต่อ Calendar ID';
+      document.getElementById('sysWebhookStatus').textContent = state.config.hasWebhook
+        ? '✅ ตั้งค่า Google Chat Webhook แล้ว'
+        : '⚠️ ยังไม่ได้ตั้งค่า Webhook URL';
+    }
+
+    async function submitSystemSettings() {
+      const updates = {
+        webhookEnabled: document.getElementById('sysWebhookEnabled').checked
+      };
+      const calId = document.getElementById('sysCalendarId').value.trim();
+      const whUrl = document.getElementById('sysWebhookUrl').value.trim();
+      const newFamPin = document.getElementById('sysNewFamilyPin').value.trim();
+      const newAdmPin = document.getElementById('sysNewAdminPin').value.trim();
+
+      if (calId) updates.calendarId = calId;
+      if (whUrl) updates.webhookUrl = whUrl;
+      if (newFamPin) updates.newFamilyPin = newFamPin;
+      if (newAdmPin) updates.newAdminPin = newAdmPin;
+
+      try {
+        await runServer('updateAdminSettings', [state.adminPinSession, updates], 'กำลังบันทึกการตั้งค่า...');
+        if (newAdmPin) state.adminPinSession = newAdmPin;
+        showToast('✅ บันทึกการตั้งค่าระบบแล้ว');
+        await loadAppData();
+        renderAdminSystem();
+      } catch (e) {}
+    }
+
+    async function runTestWebhook() {
+      try {
+        await runServer('testWebhookConnection', [state.adminPinSession], 'กำลังส่งข้อความทดสอบ...');
+        showToast('✅ ส่งข้อความทดสอบเข้า Google Chat แล้ว');
+      } catch (e) {}
+    }
+
+    /* ================= UTILITIES ================= */
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function setLoading(show, text = 'กำลังโหลด...') {
+      document.getElementById('loaderText').textContent = text;
+      document.getElementById('loader').classList.toggle('show', show);
+    }
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+    function isTrue(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function toYMD(dt) { return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`; }
+    function formatThaiShort(ymd) {
+      const [y, m, d] = String(ymd).split('-').map(Number);
+      return `${d} ${THAI_MONTHS_SHORT[m - 1] || ''} ${y + 543}`;
+    }
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
