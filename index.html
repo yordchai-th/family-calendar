@@ -1587,12 +1587,10 @@
 
     /* ================= ADMIN GATE & DASHBOARD ================= */
     function openAdminGate() {
-      if (state.adminPinSession) {
-        openAdminDashboard();
-      } else {
-        document.getElementById('adminPinInput').value = '';
-        openModal('adminPinModal');
-      }
+      // บังคับล้างสิทธิ์ Admin เดิมและถามรหัสใหม่ทุกครั้งที่กดปุ่มเฟือง
+      state.adminPinSession = '';
+      document.getElementById('adminPinInput').value = '';
+      openModal('adminPinModal');
     }
 
     async function submitAdminPin() {
@@ -1883,7 +1881,24 @@
 
     /* ================= UTILITIES ================= */
     function openModal(id) { document.getElementById(id).classList.add('open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      // เมื่อปิดหน้าต่าง Admin ให้ล้างรหัสออกจากหน่วยความจำทันที
+      if (id === 'adminModal') {
+        state.adminPinSession = '';
+      }
+    }
+
+    // ถ้าพับแอพ สลับไปแอพอื่น หรือล็อกหน้าจอมือถือ ให้ดีดออกจากหน้า Admin อัตโนมัติ
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        state.adminPinSession = '';
+        const adminModal = document.getElementById('adminModal');
+        if (adminModal && adminModal.classList.contains('open')) {
+          adminModal.classList.remove('open');
+        }
+      }
+    });
     function setLoading(show, text = 'กำลังโหลด...') {
       document.getElementById('loaderText').textContent = text;
       document.getElementById('loader').classList.toggle('show', show);
