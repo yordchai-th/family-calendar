@@ -951,7 +951,7 @@
     <section class="house-section" id="houseStatusSection">
       <div class="house-header">
         <div class="house-header-title" id="houseStatusTitle">🏠 สถานะ 3 บ้านประจำวัน</div>
-        <button type="button" class="btn-switch-house" onclick="openHouseStayModal()">🔄 สลับบ้านด่วน</button>
+        <button type="button" class="btn-switch-house" onclick="openHouseStayModal()">📍 แจ้งเปลี่ยนที่พัก</button>
       </div>
       <div class="house-grid" id="houseStatusGrid"></div>
       <div class="active-stays-list" id="activeStaysList" style="display:none;"></div>
@@ -1031,6 +1031,17 @@
         <div class="form-group">
           <label>สถานที่ (ไม่บังคับ)</label>
           <input id="evLocation" type="text" class="form-control" placeholder="เช่น รพ.ศิริราช, โรงเรียน">
+        </div>
+
+        <div class="form-group">
+          <label>สถานะที่พักในช่วงนัดหมายนี้</label>
+          <select id="evStayLocation" class="form-control">
+            <option value="">🏠 อยู่บ้านตามปกติ (เช่น กินเลี้ยง, ทำบุญบ้าน, ไปเช้า-เย็นกลับ)</option>
+            <option value="🏡 บ้านสามยอด">🏡 ไปพักที่ บ้านสามยอด</option>
+            <option value="🏘️ บ้านหญิง">🏘️ ไปพักที่ บ้านหญิง</option>
+            <option value="🏢 คอนโดแมน">🏢 ไปพักที่ คอนโดแมน</option>
+            <option value="✈️ ไม่อยู่บ้าน / ต่างจังหวัด">✈️ ไม่อยู่บ้าน / ไปต่างจังหวัด</option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -1245,7 +1256,7 @@
   <div id="houseStayModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
-        <h2>🔄 สลับบ้านด่วน / แจ้งไม่อยู่บ้าน</h2>
+        <h2>📍 แจ้งไปพักบ้านอื่น / ไม่อยู่บ้าน</h2>
         <button class="close-btn" onclick="closeModal('houseStayModal')">×</button>
       </div>
       <div class="modal-body">
@@ -1667,6 +1678,7 @@
             </div>
             ${rangeHtml}
             ${ev.location ? `<div class="event-meta">📍 ${esc(ev.location)}</div>` : ''}
+            ${ev.stay_location ? `<div class="event-meta" style="color:#0369a1; font-weight:500;">🏠 ที่พักช่วงนี้: ${esc(ev.stay_location)}</div>` : ''}
             ${ev.note ? `<div class="event-meta">📝 ${esc(ev.note)}</div>` : ''}
             <div class="badge-row">${badges}</div>
           </div>
@@ -1699,6 +1711,7 @@
         document.getElementById('evStartTime').value = String(ev.start_dt).substring(11, 16) || '09:00';
         document.getElementById('evEndTime').value = String(ev.end_dt || '').substring(11, 16) || '10:00';
         document.getElementById('evLocation').value = ev.location || '';
+        document.getElementById('evStayLocation').value = ev.stay_location || '';
         document.getElementById('evNote').value = ev.note || '';
         if (ev.created_by) createdBySel.value = ev.created_by;
         state.selectedEventMemberIds = String(ev.member_ids || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -1715,6 +1728,7 @@
         document.getElementById('evStartTime').value = '09:00';
         document.getElementById('evEndTime').value = '10:00';
         document.getElementById('evLocation').value = '';
+        document.getElementById('evStayLocation').value = '';
         document.getElementById('evNote').value = '';
         state.selectedEventMemberIds = [];
         document.getElementById('btnDeleteEvent').style.display = 'none';
@@ -1787,6 +1801,7 @@
         end_dt: endDt,
         is_all_day: isAllDay,
         location: document.getElementById('evLocation').value.trim(),
+        stay_location: document.getElementById('evStayLocation').value || '',
         note: document.getElementById('evNote').value.trim(),
         created_by: author
       };
@@ -2219,8 +2234,24 @@
         titleEl.textContent = `🏠 สถานะ 3 บ้าน (${formatThaiDateRange(viewDate, viewDate)})`;
       }
 
-      const stays = (state.houseStays || []).filter(s => viewDate >= s.start_date && viewDate <= s.end_date);
       const overrideMap = {};
+
+      // 1) ดึงสถานะจาก "นัดหมาย" ในวันที่เลือก (เฉพาะนัดที่มีการเลือกสถานะที่พักไว้)
+      const eventStays = (state.events || []).filter(ev => {
+        if (!ev.stay_location) return false;
+        const s = String(ev.start_dt).substring(0, 10);
+        const e = String(ev.end_dt || ev.start_dt).substring(0, 10);
+        return viewDate >= s && viewDate <= e;
+      });
+      eventStays.forEach(ev => {
+        const target = resolveHouseName(ev.stay_location);
+        String(ev.member_ids || '').split(',').map(x => x.trim()).filter(Boolean).forEach(id => {
+          overrideMap[id] = { target: target, note: ev.title };
+        });
+      });
+
+      // 2) ดึงสถานะจาก "แจ้งเปลี่ยนที่พักชั่วคราว" (หากตรงวันเดียวกัน ให้ยึดอันนี้เป็นหลัก)
+      const stays = (state.houseStays || []).filter(s => viewDate >= s.start_date && viewDate <= s.end_date);
       stays.forEach(s => {
         const target = resolveHouseName(s.target_home);
         String(s.member_ids || '').split(',').map(x => x.trim()).filter(Boolean).forEach(id => {
@@ -2374,7 +2405,7 @@
     }
 
     async function removeHouseStay(stayId) {
-      if (!confirm('ต้องการยกเลิกรายการสลับบ้านนี้ใช่ไหมครับ?')) return;
+      if (!confirm('ต้องการยกเลิกการแจ้งเปลี่ยนที่พักนี้ใช่ไหมครับ?')) return;
       try {
         const updatedStays = await runServer('deleteHouseStay', [stayId], 'กำลังยกเลิกรายการ...');
         state.houseStays = updatedStays || [];
