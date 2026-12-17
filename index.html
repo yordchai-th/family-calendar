@@ -2198,6 +2198,16 @@
       return state.selectedDate || toYMD(new Date());
     }
 
+    function resolveHouseName(rawName) {
+      const text = String(rawName || '').trim();
+      if (!text) return '';
+      if (text.includes('สามยอด') || text.includes('โคราช')) return FAMILY_HOUSES_UI[0];
+      if (text.includes('หญิง') || text.includes('พี่สาว')) return FAMILY_HOUSES_UI[1];
+      if (text.includes('คอนโด') || text.includes('แมน')) return FAMILY_HOUSES_UI[2];
+      if (text.includes('ไม่อยู่') || text.includes('ต่างจังหวัด')) return AWAY_LABEL_UI;
+      return text;
+    }
+
     function renderHouseStatusCard() {
       const grid = document.getElementById('houseStatusGrid');
       const listEl = document.getElementById('activeStaysList');
@@ -2212,7 +2222,7 @@
       const stays = (state.houseStays || []).filter(s => viewDate >= s.start_date && viewDate <= s.end_date);
       const overrideMap = {};
       stays.forEach(s => {
-        const target = String(s.target_home || '').trim();
+        const target = resolveHouseName(s.target_home);
         String(s.member_ids || '').split(',').map(x => x.trim()).filter(Boolean).forEach(id => {
           overrideMap[id] = { target: target, note: s.note };
         });
@@ -2222,7 +2232,7 @@
       FAMILY_HOUSES_UI.forEach(h => { houseData[h] = { present: [], away: [] }; });
 
       getActiveMembers().forEach(m => {
-        const baseHome = String(m.home_name || '').trim() || FAMILY_HOUSES_UI[0];
+        const baseHome = resolveHouseName(m.home_name) || FAMILY_HOUSES_UI[0];
         const ov = overrideMap[m.member_id];
         if (!ov) {
           if (houseData[baseHome]) houseData[baseHome].present.push({ member: m, isGuest: false });
