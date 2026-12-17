@@ -726,6 +726,148 @@
       text-align: center;
     }
     .toast.show { display: block; }
+    /* ================= HOUSE STATUS CARD ================= */
+    .house-section {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px;
+      margin: 12px 0;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .house-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .house-header-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+    .btn-switch-house {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .house-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .house-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .house-card.empty {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .house-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .house-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #1e293b;
+    }
+    .house-count {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .house-card.empty .house-count {
+      background: #fef3c7;
+      color: #b45309;
+    }
+    .house-members {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .house-chip {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .house-chip.guest {
+      outline: 2px dashed #1e3a8a;
+      outline-offset: 1px;
+    }
+    .house-away-note {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+    .active-stays-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stay-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      gap: 8px;
+    }
+    .btn-del-stay {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .home-option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .home-opt-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .home-opt-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
   </style>
 </head>
 <body>
@@ -805,6 +947,16 @@
       </div>
     </section>
 
+    <!-- 3.5 HOUSE STATUS (3 HOMES) -->
+    <section class="house-section" id="houseStatusSection">
+      <div class="house-header">
+        <div class="house-header-title" id="houseStatusTitle">🏠 สถานะ 3 บ้านประจำวัน</div>
+        <button type="button" class="btn-switch-house" onclick="openHouseStayModal()">🔄 สลับบ้านด่วน</button>
+      </div>
+      <div class="house-grid" id="houseStatusGrid"></div>
+      <div class="active-stays-list" id="activeStaysList" style="display:none;"></div>
+    </section>
+    
     <!-- 4. SELECTED DATE AGENDA -->
     <section class="card">
       <div class="card-header">
@@ -1089,6 +1241,43 @@
     </div>
   </div>
 
+  <!-- ===== MODAL: QUICK HOUSE SWITCH ===== -->
+  <div id="houseStayModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🔄 สลับบ้านด่วน / แจ้งไม่อยู่บ้าน</h2>
+        <button class="close-btn" onclick="closeModal('houseStayModal')">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>1. เลือกสมาชิก (เลือกได้หลายคน)</label>
+          <div id="stayMemberPicker" class="member-picker"></div>
+        </div>
+        <div class="form-group">
+          <label>2. สถานะ / บ้านปลายทาง</label>
+          <div id="stayTargetPicker" class="home-option-grid"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>ตั้งแต่วันที่</label>
+            <input id="stayStartDate" type="date" class="form-control" onchange="syncStayEndDate()">
+          </div>
+          <div class="form-group">
+            <label>ถึงวันที่</label>
+            <input id="stayEndDate" type="date" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>หมายเหตุ (ไม่บังคับ)</label>
+          <input id="stayNote" type="text" class="form-control" placeholder="เช่น กลับบ้านเสาร์-อาทิตย์, ไปเที่ยวต่างจังหวัด">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="submitHouseStay()" style="width:100%;">
+          💾 บันทึกและแจ้งเข้าแชต
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- LOADER & TOAST -->
   <div id="loader" class="loader-overlay">
     <div class="spinner"></div>
@@ -1120,6 +1309,7 @@
       events: [],
       holidays: [],
       specialDates: [],
+      houseStays: [],
       config: { webhookEnabled: true, hasCalendar: false, hasWebhook: false },
       viewYear: new Date().getFullYear(),
       viewMonth: new Date().getMonth(),
@@ -1249,6 +1439,7 @@
             state.events = cached.events || [];
             state.holidays = cached.holidays || [];
             state.specialDates = cached.specialDates || [];
+            state.houseStays = cached.houseStays || [];
             state.config = cached.config || {};
             renderAll();
             hasCache = true;
@@ -1269,6 +1460,7 @@
         state.events = data.events || [];
         state.holidays = data.holidays || [];
         state.specialDates = data.specialDates || [];
+        state.houseStays = data.houseStays || [];
         state.config = data.config || {};
         localStorage.setItem('family_cal_cache_v1', JSON.stringify(data));
         renderAll();
@@ -1428,6 +1620,7 @@
     }
 
     function renderSelectedDateAgenda() {
+      renderHouseStatusCard();
       document.getElementById('selectedDateHeading').textContent = `📅 ตารางวันที่ ${formatThaiShort(state.selectedDate)}`;
       renderAgendaContainer('selectedDateAgenda', state.selectedDate, true, 'ยังไม่มีนัดหมายในวันนี้ กด "+ เพิ่มวันนี้" ได้เลยครับ');
     }
@@ -1993,6 +2186,200 @@
       }
       banner.textContent = '🗓️ ระยะเวลา: ' + formatThaiDateRange(s, e);
       banner.style.display = 'block';
+    }
+
+    /* ================= HOUSE STATUS & QUICK SWITCH ================= */
+    const FAMILY_HOUSES_UI = ['🏡 บ้านสามยอด', '🏘️ บ้านหญิง', '🏢 คอนโดแมน'];
+    const AWAY_LABEL_UI = '✈️ ไม่อยู่บ้าน / ต่างจังหวัด';
+    let selectedStayMembers = [];
+    let selectedStayTarget = FAMILY_HOUSES_UI[0];
+
+    function getCurrentViewDateYMD() {
+      return state.selectedDate || toYMD(new Date());
+    }
+
+    function renderHouseStatusCard() {
+      const grid = document.getElementById('houseStatusGrid');
+      const listEl = document.getElementById('activeStaysList');
+      const titleEl = document.getElementById('houseStatusTitle');
+      if (!grid) return;
+
+      const viewDate = getCurrentViewDateYMD();
+      if (titleEl) {
+        titleEl.textContent = `🏠 สถานะ 3 บ้าน (${formatThaiDateRange(viewDate, viewDate)})`;
+      }
+
+      const stays = (state.houseStays || []).filter(s => viewDate >= s.start_date && viewDate <= s.end_date);
+      const overrideMap = {};
+      stays.forEach(s => {
+        const target = String(s.target_home || '').trim();
+        String(s.member_ids || '').split(',').map(x => x.trim()).filter(Boolean).forEach(id => {
+          overrideMap[id] = { target: target, note: s.note };
+        });
+      });
+
+      const houseData = {};
+      FAMILY_HOUSES_UI.forEach(h => { houseData[h] = { present: [], away: [] }; });
+
+      getActiveMembers().forEach(m => {
+        const baseHome = String(m.home_name || '').trim() || FAMILY_HOUSES_UI[0];
+        const ov = overrideMap[m.member_id];
+        if (!ov) {
+          if (houseData[baseHome]) houseData[baseHome].present.push({ member: m, isGuest: false });
+        } else {
+          if (houseData[ov.target]) {
+            houseData[ov.target].present.push({ member: m, isGuest: ov.target !== baseHome });
+          }
+          if (ov.target !== baseHome && houseData[baseHome]) {
+            houseData[baseHome].away.push({ member: m, target: ov.target, note: ov.note });
+          }
+        }
+      });
+
+      grid.innerHTML = FAMILY_HOUSES_UI.map(hName => {
+        const info = houseData[hName];
+        const isEmpty = info.present.length === 0;
+        const chipsHtml = info.present.map(item => {
+          const m = item.member;
+          const guestTag = item.isGuest ? ' (มาพัก)' : '';
+          return `<span class="house-chip ${item.isGuest ? 'guest' : ''}" style="background:${m.color_hex}">${esc(m.emoji)} ${esc(m.name)}${guestTag}</span>`;
+        }).join('');
+
+        const awayHtml = info.away.length > 0
+          ? `<div class="house-away-note">ไม่อยู่: ${info.away.map(a => `${esc(a.member.name)} → ${esc(a.target)}${a.note ? ' (' + esc(a.note) + ')' : ''}`).join(', ')}</div>`
+          : '';
+
+        return `
+          <div class="house-card ${isEmpty ? 'empty' : ''}">
+            <div class="house-card-top">
+              <div class="house-name">${hName}</div>
+              <div class="house-count">${isEmpty ? '⚠️ บ้านว่าง' : `อยู่ ${info.present.length} คน`}</div>
+            </div>
+            <div class="house-members">${chipsHtml || '<span style="font-size:0.8rem;color:#b45309;">ไม่มีคนอยู่ที่บ้านวันนี้</span>'}</div>
+            ${awayHtml}
+          </div>
+        `;
+      }).join('');
+
+      if (stays.length > 0) {
+        listEl.style.display = 'flex';
+        listEl.innerHTML = stays.map(s => {
+          const names = String(s.member_ids || '').split(',').map(id => {
+            const m = getMemberById(id.trim());
+            return m ? `${m.emoji}${m.name}` : '';
+          }).filter(Boolean).join(', ');
+          const rangeText = formatThaiDateRange(s.start_date, s.end_date);
+          return `
+            <div class="stay-item-row">
+              <div>
+                <strong>${esc(names)}</strong> → ${esc(s.target_home)}
+                <div style="font-size:0.76rem;color:#64748b;">🗓️ ${rangeText}${s.note ? ' • ' + esc(s.note) : ''}</div>
+              </div>
+              <button type="button" class="btn-del-stay" onclick="removeHouseStay('${s.stay_id}')">ยกเลิก</button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        listEl.style.display = 'none';
+        listEl.innerHTML = '';
+      }
+    }
+
+    function openHouseStayModal() {
+      selectedStayMembers = [];
+      selectedStayTarget = FAMILY_HOUSES_UI[0];
+      const viewDate = getCurrentViewDateYMD();
+      document.getElementById('stayStartDate').value = viewDate;
+      document.getElementById('stayEndDate').value = viewDate;
+      document.getElementById('stayNote').value = '';
+      renderStayModalPickers();
+      openModal('houseStayModal');
+    }
+
+    function syncStayEndDate() {
+      const s = document.getElementById('stayStartDate').value;
+      const e = document.getElementById('stayEndDate').value;
+      if (!e || e < s) document.getElementById('stayEndDate').value = s;
+    }
+
+    function renderStayModalPickers() {
+      const memBox = document.getElementById('stayMemberPicker');
+      memBox.innerHTML = getActiveMembers().map(m => {
+        const active = selectedStayMembers.includes(m.member_id);
+        const style = active ? `background:${m.color_hex};` : '';
+        return `
+          <button type="button" class="pick-chip ${active ? 'selected' : ''}" style="${style}"
+            onclick="toggleStayMember('${m.member_id}')">
+            ${esc(m.emoji)} ${esc(m.name)}
+          </button>
+        `;
+      }).join('');
+
+      const targetBox = document.getElementById('stayTargetPicker');
+      const targets = [...FAMILY_HOUSES_UI, AWAY_LABEL_UI];
+      targetBox.innerHTML = targets.map(t => `
+        <button type="button" class="home-opt-btn ${selectedStayTarget === t ? 'active' : ''}"
+          onclick="selectStayTarget('${t}')">${t}</button>
+      `).join('');
+    }
+
+    function toggleStayMember(id) {
+      if (selectedStayMembers.includes(id)) {
+        selectedStayMembers = selectedStayMembers.filter(x => x !== id);
+      } else {
+        selectedStayMembers.push(id);
+      }
+      renderStayModalPickers();
+    }
+
+    function selectStayTarget(target) {
+      selectedStayTarget = target;
+      renderStayModalPickers();
+    }
+
+    async function submitHouseStay() {
+      if (selectedStayMembers.length === 0) {
+        showToast('⚠️ กรุณาเลือกสมาชิกอย่างน้อย 1 คนครับ');
+        return;
+      }
+      const startDate = document.getElementById('stayStartDate').value;
+      const endDate = document.getElementById('stayEndDate').value || startDate;
+      const note = document.getElementById('stayNote').value.trim();
+
+      try {
+        const updatedStays = await runServer('saveHouseStay', [{
+          member_ids: selectedStayMembers,
+          target_home: selectedStayTarget,
+          start_date: startDate,
+          end_date: endDate,
+          note: note
+        }], 'กำลังบันทึกสถานะที่พัก...');
+
+        state.houseStays = updatedStays || [];
+        updateLocalCacheWithHouseStays();
+        renderHouseStatusCard();
+        closeModal('houseStayModal');
+        showToast('✅ บันทึกสถานะที่พักและแจ้งเข้าแชตแล้วครับ');
+      } catch (e) {}
+    }
+
+    async function removeHouseStay(stayId) {
+      if (!confirm('ต้องการยกเลิกรายการสลับบ้านนี้ใช่ไหมครับ?')) return;
+      try {
+        const updatedStays = await runServer('deleteHouseStay', [stayId], 'กำลังยกเลิกรายการ...');
+        state.houseStays = updatedStays || [];
+        updateLocalCacheWithHouseStays();
+        renderHouseStatusCard();
+        showToast('✅ ยกเลิกรายการเรียบร้อยแล้วครับ');
+      } catch (e) {}
+    }
+
+    function updateLocalCacheWithHouseStays() {
+      try {
+        const cached = JSON.parse(localStorage.getItem('family_cal_cache_v1') || '{}');
+        cached.houseStays = state.houseStays;
+        localStorage.setItem('family_cal_cache_v1', JSON.stringify(cached));
+      } catch (e) {}
     }
   </script>
 </body>
